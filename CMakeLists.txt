@@ -18,6 +18,12 @@ pico_sdk_init()
 # rest of your project
 add_executable(main
     src/main.c
+    src/serial.c
+)
+
+# Add header paths
+target_include_directories(main PRIVATE
+    ./external/header-only
 )
 
 target_compile_options(main PRIVATE -Wall -Wextra -Wpedantic -Wmissing-field-initializers)
