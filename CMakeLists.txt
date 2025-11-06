@@ -6,6 +6,10 @@ include(pico_sdk_import.cmake)
 
 project(my_project)
 
+set(CMAKE_C_STANDARD 23)
+# set(CMAKE_C_STANDARD_REQUIRED ON)
+# set(CMAKE_C_EXTENSIONS OFF)
+
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # initialize the Raspberry Pi Pico SDK
@@ -26,6 +30,7 @@ pico_enable_stdio_uart(main 0)
 target_link_libraries(
     main
     pico_stdlib
+    hardware_pwm
 )
 
 # create map/bin/hex/uf2 file in addition to ELF.

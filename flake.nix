@@ -21,7 +21,7 @@
                 ];
                 shellHook = ''
                     ROOT=$(git rev-parse --show-toplevel)
-                    export PICO_SDK_PATH=$ROOT/code/external/pico-sdk
+                    export PICO_SDK_PATH=$ROOT/external/pico-sdk
                 '';
             };
         }
