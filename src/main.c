@@ -55,8 +55,15 @@ char * times_handler(void * arg) {
     return msgbuf;
 }
 
+char * reset_handler(void * arg) {
+    LineTimer * timer = arg;
+    timer_reset(timer);
+    return "{ \"status\": \"reset\" }\n";
+}
+
 const WebRoute ROUTES[] = {
     { "/times", times_handler },
+    { "/reset", reset_handler },
 };
 
 void core1(void) {

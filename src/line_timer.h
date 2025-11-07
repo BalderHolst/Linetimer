@@ -1,3 +1,4 @@
+#include <string.h>
 #include <pico/stdlib.h>
 
 static const uint DEBOUNCE_MS = 500;
@@ -36,6 +37,15 @@ static void timer_setup(LineTimer * timer, uint curtain_pin, uint indicator_pin)
 
     timer->curtain_pin    = curtain_pin;
     timer->indicator_pin  = indicator_pin;
+}
+
+static void timer_reset(LineTimer * timer) {
+    timer->lap_count       = 0;
+    timer->debounce_timer  = 0;
+    timer->next_lap_index  = 0;
+    timer->start_time      = time_us_64();
+    timer->last_time       = time_us_64();
+    memset(timer->lap_times, 0, sizeof(timer->lap_times));
 }
 
 static size_t timer_get_laps(LineTimer * timer, Lap * laps, size_t count) {
