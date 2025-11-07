@@ -3,7 +3,7 @@
 static const uint DEBOUNCE_MS = 500;
 static const uint DEBOUNCE_US = 1e3 * DEBOUNCE_MS;
 
-#define KEEP_LAPS 4
+#define KEEP_LAPS 10
 
 typedef struct {
     uint id;
