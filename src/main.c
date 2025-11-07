@@ -5,15 +5,15 @@
 
 #define ARRAY_LEN(x) (sizeof(x) / sizeof((x)[0]))
 
-char * root_handler(WebServer * server) {
-    return "Hello, World!\n";
+char * root_handler(void * arg) {
+    return arg;
 }
 
-char * data_handler(WebServer * server) {
+char * data_handler(void * arg) {
     return "Sample data response.\n";
 }
 
-char * info_handler(WebServer * server) {
+char * info_handler(void * arg) {
     return "Pico W Web Server\n";
 }
 
@@ -31,7 +31,7 @@ int main(void) {
 
     WebServer server = {0};
 
-    webserver_start(&server, (WebRoute*)ROUTES, ARRAY_LEN(ROUTES));
+    webserver_start(&server, (WebRoute*)ROUTES, ARRAY_LEN(ROUTES), "Hello there!");
 
     while (true) {
         webserver_poll();

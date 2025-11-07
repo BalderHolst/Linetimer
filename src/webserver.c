@@ -27,7 +27,7 @@ static void parse_request(const char *req, char *path, size_t len) {
 }
 
 // TCP receive callback
-static err_t tcp_recv_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err) {
+static err_t tcp_recv_cb(void * arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err) {
     WebServer * server = arg;
 
     if (!p) {
@@ -43,17 +43,21 @@ static err_t tcp_recv_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t 
 
     char path[64];
     parse_request(req, path, sizeof(path));
-    printf("Request path: %s\n", path);
+    printf("Request path: %s", path);
 
     const char *response = NULL;
 
     // Find route
     for (unsigned int i = 0; i < server->route_count; i++) {
         if (strcmp(path, server->routes[i].path) == 0) {
-            response = server->routes[i].handler(server);
+            response = server->routes[i].handler(server->route_arg);
             break;
         }
     }
+
+    if (response) printf(" => FOUND\n");
+    else          printf(" => NOT FOUND\n");
+
 
     if (response == NULL) {
         tcp_write(tpcb, not_found, strlen(not_found), TCP_WRITE_FLAG_COPY);
@@ -62,6 +66,7 @@ static err_t tcp_recv_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t 
         pbuf_free(p);
         return ERR_OK;
     }
+
 
     // Send 200 OK + content
     tcp_write(tpcb, http_hdr, strlen(http_hdr), TCP_WRITE_FLAG_COPY);
@@ -110,10 +115,11 @@ static void start_http_server(WebServer * server) {
     printf("HTTP server listening on port 80\n");
 }
 
-int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_count) {
+int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_count, void * route_arg) {
 
     server->routes      = routes;
     server->route_count = route_count;
+    server->route_arg   = route_arg;
 
     if (cyw43_arch_init()) {
         printf("Wi-Fi init failed\n");
