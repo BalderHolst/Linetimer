@@ -17,18 +17,25 @@ static const char not_found[] =
     "Content-Type: text/plain\r\n\r\nFile not found.\n";
 
 
+struct WebServer;
 typedef struct {
+    char * path;
+    char * (*handler)(struct WebServer * server);
+} WebRoute;
+
+typedef struct WebServer {
     ip_addr_t ap_ip;
     ip_addr_t ap_nm;
     struct tcp_pcb *pcb;
     dhcp_server_t dhcp_server;
+
+    // User defined routes
+    WebRoute * routes;
+    unsigned int route_count;
+
 } WebServer;
 
-// Content for different URLs
-static const char data_txt[] = "Hello from data.txt!\n";
-static const char other_txt[] = "This is other.txt!\n";
-
-int webserver_start(WebServer * server);
+int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_count);
 int webserver_poll(void);
 
 #endif // WEBSERVER_H

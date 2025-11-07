@@ -28,7 +28,8 @@ static void parse_request(const char *req, char *path, size_t len) {
 
 // TCP receive callback
 static err_t tcp_recv_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err) {
-    LWIP_UNUSED_ARG(arg);
+    WebServer * server = arg;
+
     if (!p) {
         tcp_close(tpcb);
         return ERR_OK;
@@ -46,11 +47,15 @@ static err_t tcp_recv_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t 
 
     const char *response = NULL;
 
-    if (strcmp(path, "/data.txt") == 0) {
-        response = data_txt;
-    } else if (strcmp(path, "/other.txt") == 0) {
-        response = other_txt;
-    } else {
+    // Find route
+    for (unsigned int i = 0; i < server->route_count; i++) {
+        if (strcmp(path, server->routes[i].path) == 0) {
+            response = server->routes[i].handler(server);
+            break;
+        }
+    }
+
+    if (response == NULL) {
         tcp_write(tpcb, not_found, strlen(not_found), TCP_WRITE_FLAG_COPY);
         tcp_output(tpcb);
         tcp_close(tpcb);
@@ -70,9 +75,11 @@ static err_t tcp_recv_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t 
 
 /* Accept callback */
 static err_t tcp_accept_cb(void *arg, struct tcp_pcb *newpcb, err_t err) {
-    LWIP_UNUSED_ARG(arg);
     LWIP_UNUSED_ARG(err);
-    printf("Client connected!\n");
+
+    WebServer * server = arg;
+
+    tcp_arg(server->pcb, server);
     tcp_recv(newpcb, tcp_recv_cb);
     return ERR_OK;
 }
@@ -98,11 +105,16 @@ static void start_http_server(WebServer * server) {
         return;
     }
 
+    tcp_arg(server->pcb, server);
     tcp_accept(server->pcb, tcp_accept_cb);
     printf("HTTP server listening on port 80\n");
 }
 
-int webserver_start(WebServer * server) {
+int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_count) {
+
+    server->routes      = routes;
+    server->route_count = route_count;
+
     if (cyw43_arch_init()) {
         printf("Wi-Fi init failed\n");
         return -1;
@@ -124,6 +136,11 @@ int webserver_start(WebServer * server) {
     // --- Start HTTP server ---
     start_http_server(server);
     printf("HTTP server started on port 80\n");
+
+    printf("Set up routes:\n");
+    for (unsigned int i = 0; i < route_count; i++) {
+        printf("  %s\n", routes[i].path);
+    }
 
 }
 
