@@ -1,39 +1,40 @@
 #include <stdio.h>
 #include <pico/stdlib.h>
+#include <pico/multicore.h>
 
 #include "webserver.h"
+#include "line_timer.h"
 
-#define ARRAY_LEN(x) (sizeof(x) / sizeof((x)[0]))
+static const uint CURTAIN_PIN = 16;
+static const uint INDICATOR_LED_PIN = 17;
 
-char * root_handler(void * arg) {
-    return arg;
+static LineTimer timer;
+
+
+void core1(void) {
+    timer_setup(&timer, CURTAIN_PIN, INDICATOR_LED_PIN);
+
+    while (true) {
+        timer_task(&timer);
+        sleep_us(500);
+    }
 }
-
-char * data_handler(void * arg) {
-    return "Sample data response.\n";
-}
-
-char * info_handler(void * arg) {
-    return "Pico W Web Server\n";
-}
-
-const WebRoute ROUTES[] = {
-    { "/",        root_handler },
-    { "/data",    data_handler },
-    { "/info",    info_handler },
-};
-
 
 int main(void) {
     stdio_init_all();
 
-    sleep_ms(1000);
+    multicore_launch_core1(core1);
 
-    WebServer server = {0};
-
-    webserver_start(&server, (WebRoute*)ROUTES, ARRAY_LEN(ROUTES), "Hello there!");
+    Lap laps[3] = {0};
 
     while (true) {
-        webserver_poll();
+        sleep_ms(1000);
+        size_t got = timer_get_laps(&timer, laps, 3);
+
+        printf("\nGetting laps:\n");
+        for (size_t i = 0; i < got; i++) {
+            printf("    Lap %u: %.2f s\n", laps[i].id, 1e-6 * laps[i].time_us);
+        }
     }
+
 }

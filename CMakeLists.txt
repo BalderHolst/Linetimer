@@ -44,6 +44,7 @@ target_link_libraries(
     pico_stdlib
     hardware_pwm
     pico_cyw43_arch_lwip_poll
+    pico_multicore
 )
 
 # create map/bin/hex/uf2 file in addition to ELF.
