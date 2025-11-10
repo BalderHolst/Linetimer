@@ -17,9 +17,10 @@ static const char not_found[] =
     "Content-Type: text/plain\r\n\r\nFile not found.\n";
 
 
+typedef struct WebServer WebServer;
 typedef struct {
     char * path;
-    char * (*handler)(void * arg);
+    char * (*handler)(WebServer * server);
 } WebRoute;
 
 typedef struct WebServer {
@@ -33,7 +34,7 @@ typedef struct WebServer {
     unsigned int route_count;
 
     // User argument for routes
-    void * route_arg;
+    void * arg;
 } WebServer;
 
 int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_count, void * route_arg);

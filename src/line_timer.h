@@ -8,7 +8,7 @@ static const uint DEBOUNCE_US = 1e3 * DEBOUNCE_MS;
 
 typedef struct {
     uint id;
-    uint64_t time_us;
+    uint64_t end_us;
 } Lap;
 
 typedef struct {
@@ -43,7 +43,7 @@ static void timer_reset(LineTimer * timer) {
     timer->lap_count       = 0;
     timer->debounce_timer  = 0;
     timer->next_lap_index  = 0;
-    timer->start_time      = time_us_64();
+    timer->start_time      = 0;
     timer->last_time       = time_us_64();
     memset(timer->lap_times, 0, sizeof(timer->lap_times));
 }
@@ -73,19 +73,21 @@ static void timer_store_lab(LineTimer * timer, Lap lap) {
 }
 
 static void timer_trigger(LineTimer * timer) {
-    uint64_t start = timer->start_time;
-    uint64_t end   = time_us_64();
+    uint64_t end = time_us_64();
 
     uint lap_id = timer->lap_count;
 
-    timer->start_time = end;
+    if (timer->start_time == 0) {
+        timer->start_time = end;
+    }
+
     timer->lap_count += 1;
 
     if (lap_id == 0) return;
 
     Lap lap = {
         .id = lap_id,
-        .time_us = end - start
+        .end_us = end,
     };
 
     timer_store_lab(timer, lap);

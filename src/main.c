@@ -16,29 +16,30 @@ static WebServer server;
 static Lap lap_buffer[KEEP_LAPS];
 static char msgbuf[1024];
 
-char * times_handler(void * arg) {
+#define BUF_APPEND(buf, remaining, ...) \
+    do { \
+        int written = snprintf(buf, remaining, __VA_ARGS__); \
+        buf       += written; \
+        remaining -= written; \
+    } while (0)
+
+char * times_handler(WebServer * ws) {
     char * buf       = msgbuf;
     size_t remaining = ARRAY_LEN(msgbuf);
 
-    LineTimer * timer = arg;
+    LineTimer * timer = ws->arg;
 
     size_t lap_count = timer_get_laps(timer, lap_buffer, ARRAY_LEN(lap_buffer));
 
-    int written = snprintf(buf, remaining, "{\n"
-                                           "    \"current_lap\": %d,\n"
-                                           "    \"laps\": [\n",
-        timer->lap_count);
-
-    buf       += written;
-    remaining -= written;
+    BUF_APPEND(buf, remaining, "{\n");
+    BUF_APPEND(buf, remaining, "    \"current_lap\": %d,\n", timer->lap_count);
+    BUF_APPEND(buf, remaining, "    \"laps\": [\n");
 
     for (size_t i = 0; i < lap_count; i++) {
-        written = snprintf(buf, remaining, "        { \"id\": %d, \"time_us\": %llu },\n",
-            lap_buffer[i].id,
-            lap_buffer[i].time_us);
-
-        buf       += written;
-        remaining -= written;
+        BUF_APPEND(buf, remaining,
+                "        { \"id\": %d, \"end_us\": %llu },\n",
+                lap_buffer[i].id,
+                lap_buffer[i].end_us);
 
         // Remove comma on last iteration
         if (i == lap_count - 1) {
@@ -48,22 +49,41 @@ char * times_handler(void * arg) {
         }
     }
 
-    written = snprintf(buf, remaining, "    ]\n}\n");
-    buf       += written;
-    remaining -= written;
+    BUF_APPEND(buf, remaining, "    ]\n}\n");
 
     return msgbuf;
 }
 
-char * reset_handler(void * arg) {
-    LineTimer * timer = arg;
+char * reset_handler(WebServer * ws) {
+    LineTimer * timer = ws->arg;
     timer_reset(timer);
     return "{ \"status\": \"reset\" }\n";
 }
 
+char * root_handler(WebServer * ws) {
+    char * buf       = msgbuf;
+    size_t remaining = ARRAY_LEN(msgbuf);
+
+    BUF_APPEND(buf, remaining, "[\n");
+    for (uint i = 0; i < server.route_count; i++) {
+        BUF_APPEND(buf, remaining, "    \"%s\"", ws->routes[i].path);
+        if (i < server.route_count - 1) BUF_APPEND(buf, remaining, ",");
+        BUF_APPEND(buf, remaining, "\n");
+    }
+    BUF_APPEND(buf, remaining, "]\n");
+    return msgbuf;
+}
+
+char * ping_handler(WebServer * ws) {
+    (void) ws; // Unused
+    return "pong!";
+}
+
 const WebRoute ROUTES[] = {
+    { "/",      root_handler  },
     { "/times", times_handler },
     { "/reset", reset_handler },
+    { "/ping",  ping_handler  },
 };
 
 void core1(void) {
@@ -88,6 +108,7 @@ int main(void) {
         webserver_poll();
         sleep_ms(1);
     }
+
 
     // Lap laps[3] = {0};
 

@@ -50,7 +50,7 @@ static err_t tcp_recv_cb(void * arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t
     // Find route
     for (unsigned int i = 0; i < server->route_count; i++) {
         if (strcmp(path, server->routes[i].path) == 0) {
-            response = server->routes[i].handler(server->route_arg);
+            response = server->routes[i].handler(server);
             break;
         }
     }
@@ -119,7 +119,7 @@ int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_co
 
     server->routes      = routes;
     server->route_count = route_count;
-    server->route_arg   = route_arg;
+    server->arg   = route_arg;
 
     if (cyw43_arch_init()) {
         printf("Wi-Fi init failed\n");
@@ -143,7 +143,7 @@ int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_co
     start_http_server(server);
     printf("HTTP server started on port 80\n");
 
-    printf("Set up routes:\n");
+    printf("Set up %d routes:\n", server->route_count);
     for (unsigned int i = 0; i < route_count; i++) {
         printf("  %s\n", routes[i].path);
     }
