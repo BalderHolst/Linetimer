@@ -26,6 +26,25 @@ add_executable(main
     src/webserver.c
 )
 
+# Set the SSID and PASSWORD definitions if the environment variables are set
+if(DEFINED ENV{SSID})
+    if (NOT DEFINED ENV{PASSWORD})
+        message(FATAL_ERROR "Environment variable PASSWORD is not set while SSID is set.")
+    endif()
+
+    message(STATUS "Using SSID: $ENV{SSID}")
+    message(STATUS "Using PASSWORD: $ENV{PASSWORD}")
+    target_compile_definitions(main PRIVATE
+        AP_SSID="$ENV{SSID}"
+        AP_PASSWORD="$ENV{PASSWORD}"
+    )
+endif()
+
+if(DEFINED ENV{EXTERNAL_AP})
+    message(STATUS "Connecting to external acces point.")
+    target_compile_definitions(main PRIVATE EXTERNAL_AP=1)
+endif()
+
 # Add header paths
 target_include_directories(main PRIVATE
     ./external/header-only

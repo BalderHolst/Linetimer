@@ -12,8 +12,8 @@ import time
 
 parser = argparse.ArgumentParser(description="Build and optionally flash firmware for the PICO.")
 parser.add_argument("--flash", action="store_true", help="Flash the firmware after building")
-parser.add_argument("--serial", type=str, help="Specify the serial port to open after flashing")
-parser.add_argument("--baud", type=int, default=115200, help="Baud rate for serial communication (default: 115200)")
+parser.add_argument("--connect", action="store_true", help="Connect to external wifi")
+
 
 args = parser.parse_args()
 
@@ -35,18 +35,14 @@ if not os.path.isdir("./external/pico-sdk/lib"):
 
 info("Building project...")
 os.makedirs(BUILD_DIR, exist_ok=True)
-run("cmake -DPICO_BOARD=pico ..", cwd=BUILD_DIR)
-run("make", cwd=BUILD_DIR)
+
+if args.connect:
+    run("EXTERNAL_AP=1 cmake -DPICO_BOARD=pico ..", cwd=BUILD_DIR)
+else:
+    run("cmake -DPICO_BOARD=pico ..", cwd=BUILD_DIR)
+
+run("make -j8", cwd=BUILD_DIR)
 
 if args.flash:
     info("Flashing firmware...")
     run(f"sudo picotool load -v -x {BUILD_DIR}/main.uf2 -f")
-
-    if args.serial:
-
-        while os.path.exists(args.serial) is False:
-            info(f"Waiting for serial port {args.serial} to appear...")
-            time.sleep(0.1)
-
-        info(f"Opening serial port {args.serial}...")
-        subprocess.run(["minicom", "-b", str(args.baud), "-o", "-D", args.serial])

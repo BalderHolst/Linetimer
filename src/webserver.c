@@ -126,7 +126,36 @@ int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_co
         return -1;
     }
 
+#ifdef EXTERNAL_AP
+    printf("Connecting to SSID: %s (pass: %s)\n", AP_SSID, AP_PASSWORD);
+
+    cyw43_arch_enable_sta_mode();
+
+    while (true) {
+
+        // Try to connect (blocking with timeout). auth constant examples: CYW43_AUTH_WPA2_AES_PSK
+        int rc = cyw43_arch_wifi_connect_timeout_ms(AP_SSID, AP_PASSWORD,
+                                                CYW43_AUTH_WPA2_AES_PSK, 10000);
+        if (rc == 0) {
+            break;
+            // At this point lwIP should have assigned an IP (use your app code to open sockets)
+        } else {
+            printf("Failed to connect (rc=%d). Retrying...\n", rc);
+        }
+
+    }
+
+    printf("Connected to WiFi!\n");
+    struct netif* netif = &cyw43_state.netif[0];  // main STA interface
+    ip_addr_t ip = netif->ip_addr;
+
+    printf("IP address: %s\n", ipaddr_ntoa(&ip));
+
+#else
     printf("Starting Access Point...\n");
+    printf("    SSID: %s\n", AP_SSID);
+    printf("    PASS: %s\n", AP_PASSWORD);
+
     cyw43_arch_enable_ap_mode(AP_SSID, AP_PASSWORD, CYW43_AUTH_WPA2_AES_PSK);
     printf("Access Point started.\nSSID: %s, password: %s\n", AP_SSID, AP_PASSWORD);
     printf("IP address: 192.168.4.1\n");
@@ -138,6 +167,7 @@ int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_co
     // --- Start DHCP server ---
     dhcp_server_init(&server->dhcp_server, &server->ap_ip, &server->ap_nm);
     printf("DHCP server started. Clients will get IPs in 192.168.4.x\n");
+#endif
 
     // --- Start HTTP server ---
     start_http_server(server);

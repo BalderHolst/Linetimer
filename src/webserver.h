@@ -4,8 +4,12 @@
 #include "lwip/ip_addr.h"
 #include "dhcpserver.h"
 
-#define AP_SSID "PicoW_AP"
-#define AP_PASSWORD "12345678"
+#ifndef AP_SSID
+    #define AP_SSID "PicoW_AP"
+#endif
+#ifndef AP_PASSWORD
+    #define AP_PASSWORD "12345678"
+#endif
 
 static const char http_hdr[] =
     "HTTP/1.1 200 OK\r\n"
