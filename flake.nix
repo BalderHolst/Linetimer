@@ -18,10 +18,12 @@
                     picotool
                     gcc-arm-embedded-14
                     pkgsi686Linux.gcc
+                    (python3.withPackages (ps: with ps; [ requests flask ]))
                 ];
                 shellHook = ''
                     ROOT=$(git rev-parse --show-toplevel)
-                    export PICO_SDK_PATH=$ROOT/external/pico-sdk
+                    export PICO_SDK_PATH=$ROOT/pico-firmware/external/pico-sdk
+
                 '';
             };
         }
