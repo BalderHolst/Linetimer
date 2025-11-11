@@ -116,7 +116,6 @@ static void start_http_server(WebServer * server) {
 }
 
 int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_count, void * route_arg) {
-
     server->routes      = routes;
     server->route_count = route_count;
     server->arg   = route_arg;
@@ -177,6 +176,17 @@ int webserver_start(WebServer * server, WebRoute * routes, unsigned int route_co
     for (unsigned int i = 0; i < route_count; i++) {
         printf("  %s\n", routes[i].path);
     }
+
+    // Blink the internal LED to show we're running
+    cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, 1);
+    sleep_ms(200);
+    cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, 0);
+    sleep_ms(100);
+    cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, 1);
+    sleep_ms(100);
+    cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, 0);
+
+    return 0;
 
 }
 

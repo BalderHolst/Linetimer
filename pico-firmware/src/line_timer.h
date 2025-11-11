@@ -31,7 +31,16 @@ static void timer_setup(LineTimer * timer, uint curtain_pin, uint indicator_pin)
 
     gpio_init(indicator_pin);
     gpio_set_dir(indicator_pin, GPIO_OUT);
-    gpio_put(indicator_pin, 0);
+
+    gpio_put(indicator_pin, false);
+    sleep_ms(50);
+    gpio_put(indicator_pin, true);
+    sleep_ms(50);
+    gpio_put(indicator_pin, false);
+    sleep_ms(50);
+    gpio_put(indicator_pin, true);
+    sleep_ms(50);
+    gpio_put(indicator_pin, false);
 
     *timer = (LineTimer){0};
 
