@@ -7,7 +7,6 @@
     padding: 10px;
 }
 
-/* Each group table */
 .group-table {
     border: 1px solid #ccc;
     padding: 10px;
@@ -16,7 +15,14 @@
     border-radius: 6px;
 }
 
+
+.selected {
+    border: 1px solid #33c;
+    background: #f2f2f9;
+}
+
 .group-table table {
+    margin-top: 20px;
     width: 100%;
     border-collapse: collapse;
 }
@@ -29,6 +35,6 @@
 }
 
 .group-table h2 {
-    margin-bottom: 8px;
+    margin: 8px;
     text-align: center;
 }

@@ -15,11 +15,16 @@ async function get_times() {
 async function update_times() {
     const root = document.getElementById('times');
 
-    const all_times = await get_times();
 
-    if (!all_times) return;
+    const resp = await get_times();
 
-    for (const [name, times] of Object.entries(all_times)) {
+    const selected_group = resp.current_group;
+    delete resp.current_group;
+
+    if (!resp) return;
+
+    for (const [i, [name, times]] of Object.entries(resp).entries()) {
+
         const id = `${name}-table`;
 
         // Remove if it exists
@@ -32,16 +37,20 @@ async function update_times() {
         table_container.id = id
         table_container.classList.add("group-table")
 
+        if (name == selected_group) {
+            table_container.classList.add("selected")
+        }
+
         let title = document.createElement('h2');
         title.innerText = name
 
         let table = document.createElement('table');
         const header = document.createElement('tr');
-        header.innerHTML = '<th>Time</th><th>Description</th>';
+        header.innerHTML = '<th>Lap</th><th>Time</th>';
         table.appendChild(header);
 
         table_container.appendChild(title)
-        table_container.appendChild(table)
+        if (times.length > 0) table_container.appendChild(table)
         root.appendChild(table_container);
 
         let start_us = 0

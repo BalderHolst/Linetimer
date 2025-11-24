@@ -132,7 +132,7 @@ def times():
 
         l[GROUPS[i]] = (group_dicts)
 
-    print(l)
+    l["current_group"] = GROUPS[current_group]
 
     return l
 
