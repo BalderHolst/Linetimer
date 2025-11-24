@@ -1,3 +1,6 @@
+#ifndef LINE_TIMER_H
+#define LINE_TIMER_H
+
 #include <string.h>
 #include <pico/stdlib.h>
 
@@ -110,7 +113,7 @@ static void timer_task(LineTimer * timer) {
 
     uint64_t dt = time_us_64() - timer->last_time;
 
-    bool state = gpio_get(timer->curtain_pin);
+    bool state = !gpio_get(timer->curtain_pin);
 
     if (state) {
         if (timer->debounce_timer == 0) {
@@ -124,3 +127,5 @@ static void timer_task(LineTimer * timer) {
 
     timer->last_time = time_us_64();
 }
+
+#endif // LINE_TIMER_H

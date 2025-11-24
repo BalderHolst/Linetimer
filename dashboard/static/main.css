@@ -1,0 +1,34 @@
+#times {
+    display: flex;             /* Places items side by side */
+    flex-wrap: wrap;           /* Allows wrapping if screen is small */
+    gap: 20px;                 /* Space between tables */
+    justify-content: flex-start;
+    align-items: flex-start;
+    padding: 10px;
+}
+
+/* Each group table */
+.group-table {
+    border: 1px solid #ccc;
+    padding: 10px;
+    min-width: 200px;
+    background: #f9f9f9;
+    border-radius: 6px;
+}
+
+.group-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.group-table th,
+.group-table td {
+    border: 1px solid #ddd;
+    padding: 6px;
+    text-align: center;
+}
+
+.group-table h2 {
+    margin-bottom: 8px;
+    text-align: center;
+}

@@ -21,11 +21,17 @@ uint8_t DIGITS[] = {
     0b01101111  // 9
 };
 
+enum MegaDisplayDirection {
+    MSB_FIRST,
+    LSB_FIRST
+};
+
 typedef struct {
     uint latch_pin;
     uint clock_pin;
     uint data_pin;
     uint light_pin;
+    enum MegaDisplayDirection direction;
 } MegaDisplay;
 
 
@@ -51,12 +57,18 @@ static void mega_display_latch(MegaDisplay *display) {
     gpio_put(display->latch_pin, false);
 }
 
-static void mega_display_shift_digit(MegaDisplay *display, uint number, uint digits) {
+static void mega_display_shift_number(MegaDisplay *display, uint number, uint digits) {
     gpio_put(display->clock_pin, false);
 
-    for (uint i = digits; i > 0; i--) {
+    for (uint i = 0; i < digits; i++) {
 
-        uint digit_value = (number / int_pow(10, i-1)) % 10;
+        uint j;
+        switch (display->direction) {
+            case MSB_FIRST: j = digits - i - 1; break;
+            case LSB_FIRST: j = i;              break;
+        }
+
+        uint digit_value = (number / int_pow(10, j)) % 10;
 
         uint8_t digit_pattern = DIGITS[digit_value];
 
@@ -74,39 +86,16 @@ static void mega_display_shift_digit(MegaDisplay *display, uint number, uint dig
 
 }
 
-
-// static void mega_display_show_number(MegaDisplay *display, uint number) {
-//     gpio_put(display->clock_pin, false);
-
-//     for (uint i = display->digits; i > 0; i--) {
-
-//         uint digit_value = (number / int_pow(10, i-1)) % 10;
-
-//         uint8_t digit_pattern = DIGITS[digit_value];
-
-//         // Shift out the digit pattern
-//         for (int j = 0; j < 8; j++) {
-//             bool on = (digit_pattern & (1 << (7 - j))) != 0;
-
-//             sleep_ms(1);
-//             gpio_put(display->data_pin, on);
-//             gpio_put(display->clock_pin, true);
-//             sleep_ms(1);
-//             gpio_put(display->clock_pin, false);
-//         }
-//     }
-
-//     mega_display_latch(display);
-// }
-
-
 static void mega_display_init(MegaDisplay *display, uint latch_pin,
-        uint clock_pin, uint data_pin, uint light_pin) {
+        uint clock_pin, uint data_pin, uint light_pin,
+        enum MegaDisplayDirection direction
+        ) {
 
     display->latch_pin = latch_pin;
     display->clock_pin = clock_pin;
     display->data_pin = data_pin;
     display->light_pin = light_pin;
+    display->direction = direction;
 
     gpio_init(display->latch_pin);
     gpio_set_dir(display->latch_pin, GPIO_OUT);
