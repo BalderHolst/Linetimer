@@ -15,7 +15,9 @@ typedef struct {
 } Lap;
 
 typedef struct {
-    uint curtain_pin;
+    uint * curtain_pins;
+    uint curtain_pins_count;
+
     uint indicator_pin;
 
     uint lap_count;
@@ -28,9 +30,13 @@ typedef struct {
     size_t next_lap_index;
 } LineTimer;
 
-static void timer_setup(LineTimer * timer, uint curtain_pin, uint indicator_pin) {
-    gpio_init(curtain_pin);
-    gpio_set_dir(curtain_pin, GPIO_IN);
+static void timer_setup(LineTimer * timer, uint * curtain_pins, uint curtain_pin_count, uint indicator_pin) {
+
+    for (uint i = 0; i < curtain_pin_count; i++) {
+        uint curtain_pin = curtain_pins[i];
+        gpio_init(curtain_pin);
+        gpio_set_dir(curtain_pin, GPIO_IN);
+    }
 
     gpio_init(indicator_pin);
     gpio_set_dir(indicator_pin, GPIO_OUT);
@@ -47,8 +53,9 @@ static void timer_setup(LineTimer * timer, uint curtain_pin, uint indicator_pin)
 
     *timer = (LineTimer){0};
 
-    timer->curtain_pin    = curtain_pin;
-    timer->indicator_pin  = indicator_pin;
+    timer->curtain_pins       = curtain_pins;
+    timer->curtain_pins_count = curtain_pin_count;
+    timer->indicator_pin      = indicator_pin;
 }
 
 static void timer_reset(LineTimer * timer) {
@@ -84,7 +91,14 @@ static void timer_store_lab(LineTimer * timer, Lap lap) {
     timer->next_lap_index = (timer->next_lap_index + 1) % KEEP_LAPS;
 }
 
-#include <stdio.h>
+static bool timer_get_last_lap(LineTimer * timer, Lap * lap) {
+    if (timer->lap_count <= 1) return false;
+
+    size_t index = (timer->next_lap_index + KEEP_LAPS - 1) % KEEP_LAPS;
+    *lap = timer->lap_times[index];
+
+    return true;
+}
 
 static void timer_trigger(LineTimer * timer) {
     uint64_t end = time_us_64();
@@ -93,7 +107,6 @@ static void timer_trigger(LineTimer * timer) {
 
     if (timer->start_time == 0) {
         timer->start_time = end;
-        printf("Setting start time: %lld", end);
     }
 
     timer->lap_count += 1;
@@ -108,12 +121,22 @@ static void timer_trigger(LineTimer * timer) {
     timer_store_lab(timer, lap);
 }
 
+static bool get_state(LineTimer * timer) {
+    bool state = false;
+
+    for (uint i = 0; i < timer->curtain_pins_count; i++) {
+        state |= !gpio_get(timer->curtain_pins[i]);
+    }
+
+    return state;
+}
+
 static void timer_task(LineTimer * timer) {
     gpio_put(timer->indicator_pin, timer->debounce_timer != 0);
 
     uint64_t dt = time_us_64() - timer->last_time;
 
-    bool state = !gpio_get(timer->curtain_pin);
+    bool state = get_state(timer);
 
     if (state) {
         if (timer->debounce_timer == 0) {

@@ -57,6 +57,17 @@ static void mega_display_latch(MegaDisplay *display) {
     gpio_put(display->latch_pin, false);
 }
 
+static void mega_display_shift_pattern(MegaDisplay *display, char pattern) {
+    for (int j = 0; j < 8; j++) {
+        bool on = (pattern & (1 << (7 - j))) != 0;
+        sleep_us(100);
+        gpio_put(display->data_pin, on);
+        gpio_put(display->clock_pin, true);
+        sleep_us(100);
+        gpio_put(display->clock_pin, false);
+    }
+}
+
 static void mega_display_shift_number(MegaDisplay *display, uint number, uint digits) {
     gpio_put(display->clock_pin, false);
 
@@ -72,16 +83,7 @@ static void mega_display_shift_number(MegaDisplay *display, uint number, uint di
 
         uint8_t digit_pattern = DIGITS[digit_value];
 
-        // Shift out the digit pattern
-        for (int j = 0; j < 8; j++) {
-            bool on = (digit_pattern & (1 << (7 - j))) != 0;
-
-            sleep_ms(1);
-            gpio_put(display->data_pin, on);
-            gpio_put(display->clock_pin, true);
-            sleep_ms(1);
-            gpio_put(display->clock_pin, false);
-        }
+        mega_display_shift_pattern(display, digit_pattern);
     }
 
 }
