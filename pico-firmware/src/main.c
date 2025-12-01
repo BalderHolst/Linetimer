@@ -13,8 +13,10 @@ const uint LIGHT_PIN = 11; // Connector Pin 8
 const uint DATA_PIN  = 12; // Connector Pin 7
 const uint CLOCK_PIN = 13; // Connector Pin 9
 
-static const uint CURTAIN_PINS[] = {2, 3, 4};
-static const uint INDICATOR_LED_PIN = 9;
+const uint BUTTON_PIN = 8;
+
+const uint CURTAIN_PINS[] = {2, 3, 4};
+const uint INDICATOR_LED_PIN = 9;
 
 static MegaDisplay display;
 static LineTimer timer;
@@ -26,7 +28,7 @@ void update_clock(uint i) {
 }
 
 void core1(void) {
-    timer_setup(&timer, (uint*)CURTAIN_PINS, ARRAY_LEN(CURTAIN_PINS), INDICATOR_LED_PIN);
+    timer_setup(&timer, (uint*)CURTAIN_PINS, ARRAY_LEN(CURTAIN_PINS), INDICATOR_LED_PIN, BUTTON_PIN);
 
     while (true) {
         timer_task(&timer);
@@ -41,7 +43,6 @@ void set_display(uint secs, uint centis) {
 }
 
 void update_display(void) {
-    static uint64_t last_time_us = 0;
     static uint64_t prev_end_us = 0;
 
     if (timer.lap_count == 0) {
@@ -75,8 +76,6 @@ void update_display(void) {
 
     set_display(secs, decis);
     mega_display_latch(&display);
-
-    last_time_us = time_us;
 }
 
 int main(void) {

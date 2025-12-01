@@ -19,6 +19,7 @@ typedef struct {
     uint curtain_pins_count;
 
     uint indicator_pin;
+    uint button_pin;
 
     uint lap_count;
 
@@ -30,7 +31,7 @@ typedef struct {
     size_t next_lap_index;
 } LineTimer;
 
-static void timer_setup(LineTimer * timer, uint * curtain_pins, uint curtain_pin_count, uint indicator_pin) {
+static void timer_setup(LineTimer * timer, uint * curtain_pins, uint curtain_pin_count, uint indicator_pin, uint button_pin) {
 
     for (uint i = 0; i < curtain_pin_count; i++) {
         uint curtain_pin = curtain_pins[i];
@@ -51,11 +52,15 @@ static void timer_setup(LineTimer * timer, uint * curtain_pins, uint curtain_pin
     sleep_ms(50);
     gpio_put(indicator_pin, false);
 
+    gpio_init(button_pin);
+    gpio_set_dir(button_pin, GPIO_IN);
+
     *timer = (LineTimer){0};
 
     timer->curtain_pins       = curtain_pins;
     timer->curtain_pins_count = curtain_pin_count;
     timer->indicator_pin      = indicator_pin;
+    timer->button_pin         = button_pin;
 }
 
 static void timer_reset(LineTimer * timer) {
@@ -149,6 +154,10 @@ static void timer_task(LineTimer * timer) {
     else timer->debounce_timer -= dt;
 
     timer->last_time = time_us_64();
+
+    bool reset = !gpio_get(timer->button_pin);
+    if (reset) timer_reset(timer);
+
 }
 
 #endif // LINE_TIMER_H
