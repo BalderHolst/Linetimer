@@ -8,6 +8,8 @@
 
 static const uint FULL_BRIGHTNESS = 65535;
 
+uint8_t DASH_PATTERN = 1 << 6;
+
 uint8_t DIGITS[] = {
     0b00111111, // 0
     0b00000110, // 1

@@ -1,3 +1,4 @@
+#include <hardware/gpio.h>
 #include <pico/stdlib.h>
 #include <pico/multicore.h>
 
@@ -26,18 +27,19 @@ static MegaDisplay display;
 static LineTimer timer;
 static WebServer server;
 
-void update_clock(uint i) {
-    mega_display_shift_number(&display, i, 2);
-    mega_display_latch(&display);
-}
-
 void core1(void) {
-    timer_setup(&timer, (uint*)CURTAIN_PINS, ARRAY_LEN(CURTAIN_PINS), INDICATOR_LED_PIN, BUTTON_PIN);
-
     while (true) {
         timer_task(&timer);
         sleep_us(500);
     }
+}
+
+void set_display_all(char pattern) {
+    mega_display_shift_pattern(&display, pattern);
+    mega_display_shift_pattern(&display, pattern);
+    mega_display_shift_pattern(&display, pattern);
+    mega_display_shift_pattern(&display, pattern);
+    mega_display_latch(&display);
 }
 
 void set_display(uint secs, uint centis) {
@@ -83,17 +85,32 @@ void update_display(void) {
     mega_display_latch(&display);
 }
 
+static void wait_for_break_sensor(void) {
+    bool state = false;
+    while (timer_get_state(&timer)) {
+        uint8_t pat = state ? DASH_PATTERN : 0;
+        set_display_all(pat);
+        state = !state;
+        sleep_ms(500);
+    }
+}
+
 int main(void) {
     stdio_init_all();
-
-    multicore_launch_core1(core1);
-
-    sleep_ms(1000);
 
     webserver_start(&server, (WebRoute*) ROUTES, ARRAY_LEN(ROUTES), &timer);
     mega_display_init(&display, LATCH_PIN, CLOCK_PIN, DATA_PIN, LIGHT_PIN, MSB_FIRST);
     mega_display_set_brightness(&display, 1.0);
 
+    set_display_all(0);
+
+    timer_setup(&timer, (uint*)CURTAIN_PINS, ARRAY_LEN(CURTAIN_PINS), INDICATOR_LED_PIN, BUTTON_PIN);
+
+    wait_for_break_sensor();
+
+    multicore_launch_core1(core1);
+
+    sleep_ms(500);
 
     while (true) {
         uint32_t start = time_us_32();

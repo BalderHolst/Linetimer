@@ -126,7 +126,7 @@ static void timer_trigger(LineTimer * timer) {
     timer_store_lab(timer, lap);
 }
 
-static bool get_state(LineTimer * timer) {
+static bool timer_get_state(LineTimer * timer) {
     bool state = false;
 
     for (uint i = 0; i < timer->curtain_pins_count; i++) {
@@ -141,7 +141,7 @@ static void timer_task(LineTimer * timer) {
 
     uint64_t dt = time_us_64() - timer->last_time;
 
-    bool state = get_state(timer);
+    bool state = timer_get_state(timer);
 
     if (state) {
         if (timer->debounce_timer == 0) {
