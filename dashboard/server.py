@@ -79,15 +79,6 @@ thread = threading.Thread(target=update_times)
 thread.daemon = True
 thread.start()
 
-def html_list(items):
-    return "<ul>" + "".join(f"<li>{item}</li>" for item in items) + "</ul>"
-
-def html_table(rows: list[list[str]]):
-    table_rows = ""
-    for row in rows:
-        table_rows += "<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>"
-    return "<table>" + table_rows + "</table>"
-
 def html_page(title):
     return                          \
     "<html>"                        \
@@ -135,6 +126,19 @@ def times():
     l["current_group"] = GROUPS[current_group]
 
     return l
+
+@app.route('/select_group/<group_name>', methods=['POST'])
+def select_group(group_name: str):
+    global current_group
+
+    group_index = GROUPS.index(group_name)
+
+    if group_index == -1:
+        return "Invalid group", 400
+
+    current_group = group_index
+
+    return "OK"
 
 @app.route('/')
 def index():

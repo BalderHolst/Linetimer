@@ -35,7 +35,8 @@ async function update_times() {
             table_container.classList.add("group-table")
 
             table_container.addEventListener('click', function () {
-                console.log(name);
+                console.log(`Selected group: ${name}`);
+                fetch(`/select_group/${name}`, { method: 'POST' })
             });
 
             let title = document.createElement('h2');
