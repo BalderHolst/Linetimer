@@ -54,7 +54,7 @@ def update_times():
             continue
 
         group_index = current_group
-        group_times = TIMES[group_index]
+        group_times = TIMES[group_index].copy()
 
         for lap in data['laps']:
 
@@ -76,10 +76,6 @@ def update_times():
 
         time.sleep(1.0)
 
-thread = threading.Thread(target=update_times)
-thread.daemon = True
-thread.start()
-
 def html_page(title):
     return                          \
     "<html>"                        \
@@ -94,11 +90,11 @@ def html_page(title):
     "</html>"
 
 def get_laps() -> list[list[Lap]]:
-    start = 0
 
     groups = []
 
     for i, _ in enumerate(GROUPS):
+        start = 0
         laps = []
         for t in TIMES[i]:
             end = t["end_us"]
@@ -109,6 +105,15 @@ def get_laps() -> list[list[Lap]]:
         groups.append(laps)
 
     return groups
+
+def reset_PICO():
+    # Send GET to PICO
+    url = f"http://{PICO_IP}/reset"
+    resp = requests.get(url, timeout=10)
+    data = resp.json()
+    if data['status'] != 'reset':
+        raise ValueError("PICO did not respond to reset endpoint correctly")
+
 
 @app.route('/times')
 def times():
@@ -121,7 +126,9 @@ def times():
         for lap in group_laps:
             group_dicts.append(lap.__dict__)
 
-        l[GROUPS[i]] = (group_dicts)
+        l[GROUPS[i]] = group_dicts
+
+    print(l)
 
     l["current_group"] = GROUPS[current_group]
 
@@ -132,6 +139,11 @@ def select_group(group_name: str):
     global current_group
 
     group_index = GROUPS.index(group_name)
+
+    try:
+        reset_PICO()
+    except Exception as e:
+        return f"Could not reset PICO: {e}", 400
 
     if group_index == -1:
         return "Invalid group", 400
@@ -147,5 +159,14 @@ def index():
     s = html_page("SDU Semesterproject 1")
     return s
 
-if __name__ == '__main__':
+def main():
+    reset_PICO()
+
+    thread = threading.Thread(target=update_times)
+    thread.daemon = True
+    thread.start()
+
     app.run(debug=True)
+
+
+main()
