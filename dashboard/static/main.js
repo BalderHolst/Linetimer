@@ -15,8 +15,8 @@ async function get_times() {
 async function update_times() {
     const root = document.getElementById('times');
 
-
     const resp = await get_times();
+    if (!resp) return;
 
     const selected_group = resp.current_group;
     delete resp.current_group;
@@ -28,28 +28,37 @@ async function update_times() {
         const id = `${name}-table`;
 
         // Remove if it exists
-        {
-            const table = document.getElementById(id);
-            if (table) root.removeChild(table);
-        }
+        let table_container = document.getElementById(id);
+        if (!table_container) {
+            table_container = document.createElement('div')
+            table_container.id = id
+            table_container.classList.add("group-table")
 
-        let table_container = document.createElement('div')
-        table_container.id = id
-        table_container.classList.add("group-table")
+            table_container.addEventListener('click', function () {
+                console.log(name);
+            });
+
+            let title = document.createElement('h2');
+            title.innerText = name
+
+            table_container.appendChild(title)
+        }
 
         if (name == selected_group) {
             table_container.classList.add("selected")
+        } else {
+            table_container.classList.remove("selected")
         }
 
-        let title = document.createElement('h2');
-        title.innerText = name
+        // Remove old table if it exists
+        let old_table = table_container.querySelector(':scope > table');
+        if (old_table) table_container.removeChild(old_table);
 
         let table = document.createElement('table');
         const header = document.createElement('tr');
         header.innerHTML = '<th>Lap</th><th>Time</th>';
         table.appendChild(header);
 
-        table_container.appendChild(title)
         if (times.length > 0) table_container.appendChild(table)
         root.appendChild(table_container);
 

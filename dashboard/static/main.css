@@ -13,10 +13,16 @@
     min-width: 200px;
     background: #f9f9f9;
     border-radius: 6px;
+    user-select: none; /* Prevent text selection */
 }
 
+.group-table:hover {
+    border: 1px solid #66a;
+    background: #f0f0f8;
+    cursor: pointer;
+}
 
-.selected {
+.group-table.selected {
     border: 1px solid #33c;
     background: #f2f2f9;
 }
