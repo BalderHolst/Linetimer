@@ -47,14 +47,16 @@ def update_times():
     while True:
         url = f"http://{PICO_IP}/{TIMES_ENDPOINT}"
         try:
-            resp = requests.get(url, timeout=20)
+            resp = requests.get(url, timeout=10)
             data = resp.json()
         except Exception as e:
             print(f"Error fetching '{url}': {e}", file=sys.stderr)
             continue
 
+        group_index = current_group
+        group_times = TIMES[group_index]
+
         for lap in data['laps']:
-            group_times = TIMES[current_group]
 
             if len(group_times) == 0:
                 group_times.append(lap)
@@ -67,8 +69,7 @@ def update_times():
                     if t['id'] == lap['id']:
                         group_times[i] = lap
 
-            TIMES[current_group] = group_times
-
+        TIMES[group_index] = group_times
 
         with open(TIMES_FILE, 'w') as f:
             json.dump(TIMES, f, indent=4)
@@ -87,7 +88,6 @@ def html_page(title):
    f"       <link rel=\"stylesheet\" href=\"{url_for('static', filename='main.css')}\">" \
     "   </head>"                    \
     "    <body>"                    \
-   f"        <h1>{title}</h1>"      \
    f"        <div id=times></div>"  \
    f"        <script src=\"{url_for('static', filename='main.js')}\"></script>" \
     "    </body>"                   \
@@ -144,7 +144,7 @@ def select_group(group_name: str):
 def index():
     print(TIMES)
 
-    s = html_page("PICO Dashboard")
+    s = html_page("SDU Semesterproject 1")
     return s
 
 if __name__ == '__main__':
