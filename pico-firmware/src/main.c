@@ -23,6 +23,8 @@ const uint DISPLAY_UPDATE_HZ = 50;
 
 const uint DISPLAY_UPDATE_DELAY_US = 1000 * 1000 / DISPLAY_UPDATE_HZ;
 
+const uint SHOW_LAP_TIME_MS = 5000;
+
 static MegaDisplay display;
 static LineTimer timer;
 static WebServer server;
@@ -60,26 +62,36 @@ void update_display(void) {
     Lap last_lap;
     bool first_lap = !timer_get_last_lap(&timer, &last_lap);
 
-    uint64_t time_us;
+    // The time to show on the display in microseconds
+    uint64_t show_time_us;
 
     if (first_lap) {
         prev_end_us = 0;
-        time_us = time_us_64() - timer.start_time;
+        show_time_us = time_us_64() - timer.start_time;
     } else {
 
-        // Get the difference in ending times in microseconds
-        time_us = last_lap.end_us - prev_end_us;
+        uint64_t current_lap_ms = (time_us_64() - timer.start_time - last_lap.end_us) / 1000;
 
-        // Don't do anything if we are still on the same lap
-        if (time_us == 0) return;
+        if (current_lap_ms < SHOW_LAP_TIME_MS) {
 
-        // Save the lap end time for next calls
-        prev_end_us = last_lap.end_us;
+            if (last_lap.end_us == prev_end_us) return;
+
+            // Get the difference in ending times in microseconds
+            show_time_us = last_lap.end_us - prev_end_us;
+
+            // Save the lap end time for next calls
+            prev_end_us = last_lap.end_us;
+
+        } else {
+            // Show time for the current lap
+            show_time_us = current_lap_ms * 1000;
+        }
+
     }
 
     // Convert the microseconds into seconds and deci-seconds for display
-    uint secs  = time_us / 1000000;
-    uint decis = time_us / 10000;
+    uint secs  = show_time_us / 1000000;
+    uint decis = show_time_us / 10000;
 
     set_display(secs, decis);
     mega_display_latch(&display);
